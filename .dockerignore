@@ -1,0 +1,10 @@
+venv/
+.git/
+.gitignore
+notes/
+tests/
+scratchpad/
+__pycache__/
+*.pyc
+.env
+README.md

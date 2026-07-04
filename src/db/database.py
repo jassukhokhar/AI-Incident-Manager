@@ -11,7 +11,7 @@ load_dotenv()  # read .env so we can get DATABASE_URL
 # Format: postgresql://<user>:<password>@<host>:<port>/<database_name>
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql://postgres:postgres@localhost:5432/incidents",
+    "postgresql://postgres:PASS@localhost:5432/incidents",
 )
 
 # The Engine manages the connection pool to Postgres (created once, app-wide).

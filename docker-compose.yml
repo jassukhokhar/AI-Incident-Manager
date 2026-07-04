@@ -1,0 +1,51 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17        # Postgres 17 with pgvector prebuilt (Phase 15 pain gone)
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres        # match what you put in DATABASE_URL below
+      POSTGRES_DB: incidents
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # named volume = data survives container restarts
+      - ./db/init:/docker-entrypoint-initdb.d:ro   # 🆕 run *.sql here on first init (ro = read-only)
+
+    healthcheck:                         # "is Postgres actually ready to accept connections?"
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 5
+
+  app:
+    build: .                             # build the image from our Dockerfile in this folder
+    ports:
+      - "8000:8000"                      # host:container -> browse localhost:8000
+    env_file:
+      - .env                             # inject GEMINI_API_KEY, GROQ_API_KEY, SECRET_KEY, etc.
+    environment:
+      # OVERRIDE the DB host: inside compose, the database is "db", not localhost.
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidents
+    depends_on:
+      db:
+        condition: service_healthy       # don't start the app until Postgres passes its healthcheck
+    
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:latest
+    volumes:
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin   # login: admin / admin
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:                                # declares the named volume used above

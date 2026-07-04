@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s          # clipboard guy walks the floor every 15 seconds
+
+scrape_configs:
+  - job_name: "incident-app"    # a label for this target
+    metrics_path: /metrics       # where the gauge is
+    static_configs:
+      - targets: ["app:8000"]    # WHO to scrape — note: "app", the compose service name

@@ -8,6 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.db.database import Base
 
+from pgvector.sqlalchemy import Vector
+
 
 class User(Base):
     __tablename__ = "users"
@@ -48,3 +50,4 @@ class Report(Base):
     created_at:  Mapped[datetime]    = mapped_column(DateTime, server_default=func.now())
 
     incident: Mapped["Incident"] = relationship(back_populates="report")
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(768),nullable=True)
