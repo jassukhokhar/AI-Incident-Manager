@@ -1,0 +1,36 @@
+import React from 'react';
+import { ShieldAlert } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+export default function Navbar() {
+  return (
+    <nav className="fixed top-0 w-full z-50 bg-brand-50/80 backdrop-blur-md border-b border-brand-100">
+      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        
+        {/* Logo */}
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="text-brand-600" size={24} />
+          <span className="font-bold text-xl text-brand-900 tracking-tight">IncidentAI</span>
+        </div>
+
+        {/* Navigation Links (Hidden on small screens) */}
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-brand-600">
+          <a href="#features" className="hover:text-brand-900 transition-colors">Features</a>
+          <a href="#demo" className="hover:text-brand-900 transition-colors">Product Demo</a>
+          <a href="#pricing" className="hover:text-brand-900 transition-colors">Pricing</a>
+        </div>
+
+        {/* Auth Buttons */}
+        <div className="flex items-center gap-4">
+          <Link to="/auth" className="text-sm font-medium text-brand-900 hover:text-brand-600 transition-colors">
+            Log in
+          </Link>
+          <Link to="/auth" className="bg-brand-900 hover:bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            Get Started
+          </Link>
+        </div>
+
+      </div>
+    </nav>
+  );
+}

@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand colors (Muted Slate & Grays) */
+  --color-brand-50: #e2e8f0;  /* Changed: Much duller, slate gray background */
+  --color-brand-100: #cbd5e1; /* Changed: Slightly darker for borders/cards */
+  --color-brand-500: #64748b;
+  --color-brand-600: #475569;
+  --color-brand-900: #0f172a;
+  --color-brand-950: #020617; /* FIXED: Deep dark background for Demo & Pro Card */
+
+  /* Custom Animations */
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 100px;
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    background-color: var(--color-brand-50);
+    color: var(--color-brand-900);
+    -webkit-font-smoothing: antialiased;
+  }
+}

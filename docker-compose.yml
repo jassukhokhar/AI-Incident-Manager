@@ -7,7 +7,7 @@ services:
       POSTGRES_DB: incidents
     volumes:
       - pgdata:/var/lib/postgresql/data  # named volume = data survives container restarts
-      - ./db/init:/docker-entrypoint-initdb.d:ro   # 🆕 run *.sql here on first init (ro = read-only)
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro   # 🆕 run *.sql here on first init (ro = read-only)
 
     healthcheck:                         # "is Postgres actually ready to accept connections?"
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -15,11 +15,9 @@ services:
       retries: 5
 
   app:
-    build: .                             # build the image from our Dockerfile in this folder
-    ports:
-      - "8000:8000"                      # host:container -> browse localhost:8000
+    build: ./backend                     # build the image from backend/Dockerfile
     env_file:
-      - .env                             # inject GEMINI_API_KEY, GROQ_API_KEY, SECRET_KEY, etc.
+      - ./backend/.env                   # inject GEMINI_API_KEY, GROQ_API_KEY, SECRET_KEY, etc.
     environment:
       # OVERRIDE the DB host: inside compose, the database is "db", not localhost.
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidents
@@ -30,7 +28,7 @@ services:
   prometheus:
     image: prom/prometheus:latest
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./backend/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
     depends_on:
@@ -39,13 +37,25 @@ services:
   grafana:
     image: grafana/grafana:latest
     volumes:
-      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./backend/monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
     ports:
       - "3000:3000"
     environment:
       GF_SECURITY_ADMIN_PASSWORD: admin   # login: admin / admin
     depends_on:
       - prometheus
+  
+  nginx:
+    image: nginx:latest
+    ports:
+    - "8080:80"                       # public entry point now = localhost:8080
+    volumes:
+    - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
 
 volumes:
   pgdata:                                # declares the named volume used above
+
+
+
