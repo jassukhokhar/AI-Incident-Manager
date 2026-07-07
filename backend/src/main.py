@@ -47,6 +47,12 @@ from src.limiter import limiter
 
 
 
+from sqlalchemy import text
+
+# Enable pgvector extension before creating any tables that rely on the vector type
+with engine.begin() as conn:
+    conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="AI Incident Manager", version="0.3.0")
