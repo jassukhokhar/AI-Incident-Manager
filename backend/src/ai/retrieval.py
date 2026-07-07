@@ -32,14 +32,16 @@ def index_report(report_id: int, summary_text: str) -> None:
         db.commit()
 
 
-def recall_similar(summary_text: str, k: int = 3) -> list[dict]:
+def recall_similar(summary_text: str, k: int = 3, threshold: float = 0.4) -> list[dict]:
     """Return up to k past report contents whose incident sounded most like this one."""
     query_vector = embed_text(summary_text)
     with SessionLocal() as db:
+        distance_expr = Report.embedding.cosine_distance(query_vector)
         rows = db.execute(
             select(Report)
             .where(Report.embedding.is_not(None))   # skip un-embedded old rows
-            .order_by(Report.embedding.cosine_distance(query_vector))  # <=> operator
+            .where(distance_expr < threshold)       # filter out unrelated entries
+            .order_by(distance_expr)  # <=> operator
             .limit(k)
         ).scalars().all()
         return [{"id": r.incident_id, "summary": r.summary} for r in rows]   # r.summary is the Text column — a real string
