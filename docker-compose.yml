@@ -2,9 +2,11 @@ services:
   db:
     image: pgvector/pgvector:pg17        # Postgres 17 with pgvector prebuilt (Phase 15 pain gone)
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres        # match what you put in DATABASE_URL below
-      POSTGRES_DB: incidents
+      # Credentials come from the environment (.env at repo root), with safe
+      # localhost defaults. Set POSTGRES_PASSWORD in a real deployment.
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-incidents}
     volumes:
       - pgdata:/var/lib/postgresql/data  # named volume = data survives container restarts
       - ./backend/db/init:/docker-entrypoint-initdb.d:ro   # 🆕 run *.sql here on first init (ro = read-only)
@@ -20,7 +22,8 @@ services:
       - ./backend/.env                   # inject GEMINI_API_KEY, GROQ_API_KEY, SECRET_KEY, etc.
     environment:
       # OVERRIDE the DB host: inside compose, the database is "db", not localhost.
-      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidents
+      # Uses the same credentials as the db service (kept in sync via env vars).
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-incidents}
     depends_on:
       db:
         condition: service_healthy       # don't start the app until Postgres passes its healthcheck
@@ -41,7 +44,8 @@ services:
     ports:
       - "3000:3000"
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: admin   # login: admin / admin
+      # Set GF_SECURITY_ADMIN_PASSWORD in the environment for real deployments.
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
     depends_on:
       - prometheus
   

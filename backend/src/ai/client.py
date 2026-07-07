@@ -13,7 +13,7 @@ from langchain_groq import ChatGroq
 load_dotenv()
 
 # A free Groq model that supports TOOL CALLING (required by with_structured_output).
-MODEL = "llama-3.3-70b-versatile"
+MODEL = "llama-3.1-8b-instant"
 
 _api_key = os.getenv("GROQ_API_KEY")
 if not _api_key:

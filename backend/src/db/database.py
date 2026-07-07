@@ -4,7 +4,7 @@
 import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase, Session
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 load_dotenv()  # read .env so we can get DATABASE_URL
 
@@ -15,7 +15,10 @@ DATABASE_URL = os.getenv(
 )
 
 # The Engine manages the connection pool to Postgres (created once, app-wide).
-engine = create_engine(DATABASE_URL, echo=True)  # echo=True prints SQL (dev only)
+# echo prints every SQL statement (incl. raw log/PII payloads) to stdout, so it
+# must NOT be on by default. Enable only when SQL_ECHO=true in the environment.
+SQL_ECHO = os.getenv("SQL_ECHO", "false").lower() == "true"
+engine = create_engine(DATABASE_URL, echo=SQL_ECHO)
 
 # A factory that produces new Session objects (one per request).
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)

@@ -2,32 +2,65 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Code, Database, AlertTriangle, ShieldCheck } from 'lucide-react';
 
-export default function ResultCards() {
+export default function ResultCards({ analysis }) {
   // We track which card is currently expanded (null means all closed)
   const [expandedCard, setExpandedCard] = useState('root_cause');
 
-  // Mock data of what our FastAPI backend will eventually return
+  if (!analysis) return null;
+
+  // Helper to safely extract strings from complex state objects
+  const finalReport = analysis.final_report || {};
+  const rootCause = analysis.root_cause || {};
+  const monitoring = analysis.monitoring || {};
+  const fixes = analysis.fixes || {};
+  const recovery = analysis.recovery || {};
+
+  // Build the rich results array dynamically based on what the agents produced
   const results = [
     {
-      id: 'log_analyzer',
-      title: 'Log Analysis',
+      id: 'executive_summary',
+      title: 'Executive Summary',
       icon: <Code size={20} className="text-blue-500" />,
-      summary: 'Found 3 critical exceptions in the Payment Gateway.',
-      details: 'Stack Trace:\nTypeError: Cannot read properties of undefined (reading "charge")\n  at PaymentGateway.process (/src/services/payment.js:42:15)'
+      summary: 'High-level overview of the incident.',
+      details: finalReport.executive_summary || analysis.executive_summary || "No summary provided."
     },
     {
       id: 'root_cause',
-      title: 'Root Cause Identified',
+      title: 'Root Cause Analysis',
       icon: <Database size={20} className="text-red-500" />,
-      summary: 'Database connection pool exhausted during high load.',
-      details: 'The payment service attempted to open a 101st connection, but the PostgreSQL max_connections is set to 100. This caused a cascading timeout.'
+      summary: rootCause.confidence_score 
+        ? `Identified with ${Math.round(rootCause.confidence_score * 100)}% confidence.` 
+        : 'The underlying technical reason this occurred.',
+      details: rootCause.primary_cause 
+        ? `${rootCause.primary_cause}\n\nRelated Components: ${rootCause.related_components?.join(', ')}`
+        : finalReport.root_cause || analysis.root_cause || "No root cause provided."
+    },
+    {
+      id: 'monitoring',
+      title: 'System Telemetry',
+      icon: <AlertTriangle size={20} className="text-amber-500" />,
+      summary: 'CPU, Memory, and correlating events.',
+      details: monitoring.correlating_events 
+        ? `CPU Spike Detected: ${monitoring.cpu_spike ? 'YES' : 'NO'}\nMemory Spike Detected: ${monitoring.memory_spike ? 'YES' : 'NO'}\n\nCorrelating Events:\n${monitoring.correlating_events.map(e => `- ${e}`).join('\n')}`
+        : "Monitoring data skipped or unavailable."
     },
     {
       id: 'fix_recommendation',
-      title: 'Recommended Fix',
+      title: 'Resolution Steps',
       icon: <ShieldCheck size={20} className="text-green-500" />,
-      summary: 'Increase max_connections and implement PgBouncer.',
-      details: '1. Update postgresql.conf: max_connections = 200\n2. Deploy PgBouncer sidecar to handle connection pooling at the pod level.'
+      summary: 'Actionable steps to fix and prevent recurrence.',
+      details: fixes.immediate_action 
+        ? `Immediate Action: ${fixes.immediate_action}\n\nCode/Config Changes:\n${fixes.code_changes?.map(c => `- ${c}`).join('\n')}`
+        : finalReport.resolution_steps ? finalReport.resolution_steps.map((step, i) => `${i + 1}. ${step}`).join('\n') : analysis.resolution_steps?.map((step, i) => `${i + 1}. ${step}`).join('\n') || "No resolution steps provided."
+    },
+    {
+      id: 'recovery',
+      title: 'Recovery & Rollback Plan',
+      icon: <Database size={20} className="text-purple-500" />,
+      summary: recovery.rollback_required ? '⚠️ Rollback is REQUIRED.' : 'Safe to proceed without rollback.',
+      details: recovery.step_by_step_plan 
+        ? recovery.step_by_step_plan.map((step, i) => `${i + 1}. ${step}`).join('\n')
+        : "Recovery plan skipped or unavailable."
     }
   ];
 
@@ -38,7 +71,7 @@ export default function ResultCards() {
       transition={{ duration: 0.5, delay: 0.2 }}
       className="mt-8 space-y-4"
     >
-      <h2 className="text-2xl font-bold text-brand-900 mb-6">Executive Summary</h2>
+      <h2 className="text-2xl font-bold text-brand-900 mb-6">Final AI Report</h2>
 
       {results.map((result) => {
         const isExpanded = expandedCard === result.id;

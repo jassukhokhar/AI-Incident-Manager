@@ -1,13 +1,6 @@
 # src/ai/schemas.py
 
 from pydantic import BaseModel, Field
-from typing import Literal
-
-class SupervisorDecision(BaseModel):
-    next_agent: Literal["monitoring", "severity", "fix", "recovery", "report"] = Field(
-        description="Which specialist acts next."
-    )
-    reason: str = Field(description="A one-sentence justification for the choice.")
 
 
 class LogAnalyzerOutput(BaseModel):
@@ -18,7 +11,7 @@ class LogAnalyzerOutput(BaseModel):
 
 class RootCauseOutput(BaseModel):
     primary_cause: str = Field(description="The exact technical reason the failure occurred")
-    confidence_score: float = Field(description="Confidence from 0.0 to 1.0")
+    confidence_score: float = Field(description="Confidence from 0.0 to 1.0, calculated mathematically using the deduction rubric in the system prompt. Do not default to 0.8.")
     related_components: list[str] = Field(description="List of microservices or DBs involved")
 
 class MonitoringOutput(BaseModel):
@@ -43,3 +36,4 @@ class FinalReportOutput(BaseModel):
     root_cause: str = Field(description="Detailed root cause explanation")
     resolution_steps: list[str] = Field(description="How to fix and recover the system")
     severity: str = Field(description="The final severity level")
+    service_name: str = Field(description="The name of the service or component that generated the incident (e.g. 'AuthService', 'PaymentAPI', 'Database'). Detect this from the logs.")

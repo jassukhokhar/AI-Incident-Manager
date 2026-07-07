@@ -43,7 +43,7 @@ export default function LandingPage() {
           <FeatureCard 
             icon={<Network className="text-brand-600" size={24} />}
             title="7-Agent Orchestration"
-            description="Powered by LangGraph. A strict Supervisor node coordinates triage, root cause, and recovery agents deterministically."
+            description="Powered by LangGraph. A sequential 7-agent pipeline coordinates triage, root cause, and recovery phases deterministically."
           />
           <FeatureCard 
             icon={<BrainCircuit className="text-brand-600" size={24} />}

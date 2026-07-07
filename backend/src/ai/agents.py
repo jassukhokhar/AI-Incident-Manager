@@ -17,7 +17,9 @@ def log_analyzer_agent(state: dict) -> dict:
     chain = prompt | llm.with_structured_output(schemas.LogAnalyzerOutput)
     
     result = chain.invoke({"raw_log": state["raw_log"]})
-    return {"log_analysis": result.model_dump()}
+    return {"log_analysis": result.model_dump() if result else {}}
+
+from src.ai.retrieval import recall_similar
 
 def root_cause_agent(state: dict) -> dict:
     """Determines the root cause using log analysis and past incidents."""
@@ -27,11 +29,22 @@ def root_cause_agent(state: dict) -> dict:
     ])
     chain = prompt | llm.with_structured_output(schemas.RootCauseOutput)
     
-    result = chain.invoke({
-        "analysis": json.dumps(state["log_analysis"], indent=2), 
-        "past": json.dumps(state.get("past_incidents", []), indent=2)
-    })
-    return {"root_cause": result.model_dump()}
+    try:
+        # We retrieve the past incidents right here, just before the agent needs them!
+        past_incidents = recall_similar(state.get("raw_log", ""))
+        
+        result = chain.invoke({
+            "analysis": json.dumps(state["log_analysis"], indent=2), 
+            "past": json.dumps(past_incidents, indent=2)
+        })
+        return {"root_cause": result.model_dump() if result else {}}
+    except Exception as e:
+        print(f"Error in root_cause_agent: {e}")
+        return {"root_cause": {
+            "primary_cause": "Unknown due to AI processing error.",
+            "confidence_score": 0.0,
+            "related_components": []
+        }}
 
 def monitoring_agent(state: dict) -> dict:
     """Checks for CPU/Memory spikes."""
@@ -41,8 +54,12 @@ def monitoring_agent(state: dict) -> dict:
     ])
     chain = prompt | llm.with_structured_output(schemas.MonitoringOutput)
     
-    result = chain.invoke({"analysis": json.dumps(state["log_analysis"], indent=2)})
-    return {"monitoring": result.model_dump()}
+    try:
+        result = chain.invoke({"analysis": json.dumps(state["log_analysis"], indent=2)})
+        return {"monitoring": result.model_dump() if result else {}}
+    except Exception as e:
+        print(f"Error in monitoring_agent: {e}")
+        return {"monitoring": {"cpu_spike": False, "memory_spike": False, "correlating_events": []}}
 
 def severity_agent(state: dict) -> dict:
     """Assesses the blast radius and assigns HIGH/LOW severity."""
@@ -52,11 +69,15 @@ def severity_agent(state: dict) -> dict:
     ])
     chain = prompt | llm.with_structured_output(schemas.SeverityOutput)
     
-    result = chain.invoke({
-        "root_cause": json.dumps(state["root_cause"], indent=2),
-        "monitoring": json.dumps(state["monitoring"], indent=2)
-    })
-    return {"severity": result.model_dump()}
+    try:
+        result = chain.invoke({
+            "root_cause": json.dumps(state.get("root_cause", {}), indent=2),
+            "monitoring": json.dumps(state.get("monitoring", {}), indent=2)
+        })
+        return {"severity": result.model_dump() if result else {}}
+    except Exception as e:
+        print(f"Error in severity_agent: {e}")
+        return {"severity": {"severity_level": "UNKNOWN", "blast_radius": "Could not assess due to error"}}
 
 def fix_agent(state: dict) -> dict:
     """Recommends actionable fixes."""
@@ -66,8 +87,12 @@ def fix_agent(state: dict) -> dict:
     ])
     chain = prompt | llm.with_structured_output(schemas.FixRecommendationOutput)
     
-    result = chain.invoke({"root_cause": json.dumps(state["root_cause"], indent=2)})
-    return {"fixes": result.model_dump()}
+    try:
+        result = chain.invoke({"root_cause": json.dumps(state.get("root_cause", {}), indent=2)})
+        return {"fixes": result.model_dump() if result else {}}
+    except Exception as e:
+        print(f"Error in fix_agent: {e}")
+        return {"fixes": {"immediate_action": "Check logs manually.", "code_changes": []}}
 
 def recovery_agent(state: dict) -> dict:
     """Determines if a rollback is needed."""
@@ -77,11 +102,15 @@ def recovery_agent(state: dict) -> dict:
     ])
     chain = prompt | llm.with_structured_output(schemas.RecoveryPlannerOutput)
     
-    result = chain.invoke({
-        "root_cause": json.dumps(state["root_cause"], indent=2),
-        "fix": json.dumps(state["fixes"], indent=2)
-    })
-    return {"recovery": result.model_dump()}
+    try:
+        result = chain.invoke({
+            "root_cause": json.dumps(state.get("root_cause", {}), indent=2),
+            "fix": json.dumps(state.get("fixes", {}), indent=2)
+        })
+        return {"recovery": result.model_dump() if result else {}}
+    except Exception as e:
+        print(f"Error in recovery_agent: {e}")
+        return {"recovery": {"rollback_required": False, "step_by_step_plan": ["Investigate manually"]}}
 
 def report_agent(state: dict) -> dict:
     """Synthesizes all previous steps into a final executive report."""
@@ -98,12 +127,22 @@ def report_agent(state: dict) -> dict:
     ])
     chain = prompt | llm.with_structured_output(schemas.FinalReportOutput)
     
-    result = chain.invoke({
-        "log": json.dumps(state.get("log_analysis", {}), indent=2),
-        "rc": json.dumps(state.get("root_cause", {}), indent=2),
-        "mon": json.dumps(state.get("monitoring", {}), indent=2),
-        "sev": json.dumps(state.get("severity", {}), indent=2),
-        "fix": json.dumps(state.get("fixes", {}), indent=2),
-        "rec": json.dumps(state.get("recovery", {}), indent=2)
-    })
-    return {"final_report": result.model_dump()}
+    try:
+        result = chain.invoke({
+            "log": json.dumps(state.get("log_analysis", {}), indent=2),
+            "rc": json.dumps(state.get("root_cause", {}), indent=2),
+            "mon": json.dumps(state.get("monitoring", {}), indent=2),
+            "sev": json.dumps(state.get("severity", {}), indent=2),
+            "fix": json.dumps(state.get("fixes", {}), indent=2),
+            "rec": json.dumps(state.get("recovery", {}), indent=2)
+        })
+        return {"final_report": result.model_dump() if result else {}}
+    except Exception as e:
+        print(f"Error in report_agent: {e}")
+        return {"final_report": {
+            "executive_summary": "Error generating report.", 
+            "root_cause": "Unknown", 
+            "resolution_steps": [], 
+            "severity": "UNKNOWN", 
+            "service_name": "Unknown"
+        }}

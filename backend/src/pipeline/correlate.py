@@ -16,8 +16,3 @@ def correlate(entries: list[LogEntry]) -> dict[str, list[int]]:
             traces[entry.trace_id].append(entry.line_no)
     return dict(traces)
 
-
-def find_error_traces(entries: list[LogEntry]) -> list[str]:
-    """Trace IDs that contain at least one error — the ones worth investigating."""
-    error_traces = {e.trace_id for e in entries if e.trace_id and e.is_error}
-    return sorted(error_traces)

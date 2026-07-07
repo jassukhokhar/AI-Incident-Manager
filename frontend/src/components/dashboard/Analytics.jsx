@@ -1,29 +1,32 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  BarChart, Bar, PieChart, Pie, Cell 
+  PieChart, Pie, Cell 
 } from 'recharts';
+import { getAnalytics } from '../../api';
 
 export default function Analytics() {
-  // Mock Data: Incident Trends over the last week
-  const trendData = [
-    { name: 'Mon', incidents: 4 },
-    { name: 'Tue', incidents: 3 },
-    { name: 'Wed', incidents: 7 },
-    { name: 'Thu', incidents: 2 },
-    { name: 'Fri', incidents: 5 },
-    { name: 'Sat', incidents: 1 },
-    { name: 'Sun', incidents: 0 },
-  ];
+  const [trendData, setTrendData] = useState([]);
+  const [severityData, setSeverityData] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Mock Data: Severity Distribution
-  const severityData = [
-    { name: 'Critical', value: 2, color: '#ef4444' }, // red-500
-    { name: 'High', value: 8, color: '#f97316' },     // orange-500
-    { name: 'Medium', value: 15, color: '#eab308' },  // yellow-500
-    { name: 'Low', value: 4, color: '#3b82f6' },      // blue-500
-  ];
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const data = await getAnalytics();
+        setTrendData(data.trendData);
+        setSeverityData(data.severityData);
+      } catch (err) {
+        console.error("Failed to fetch analytics:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  if (isLoading) return <div className="p-8 text-brand-600">Loading analytics...</div>;
 
   return (
     <motion.div

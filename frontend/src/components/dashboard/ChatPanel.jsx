@@ -1,44 +1,65 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Bot, User, Loader2 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { getChatHistory, sendChatMessage } from '../../api';
 
 export default function ChatPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   
-  const [messages, setMessages] = useState([
-    { id: 1, sender: 'bot', text: 'Hi! I have analyzed this incident. Ask me anything about the root cause or the recommended fix.' }
-  ]);
-
+  const [messages, setMessages] = useState([]);
   const messagesEndRef = useRef(null);
 
-  // Auto-scroll to bottom when new messages arrive
+  // 1. Extract Incident ID from the URL (if on detail page)
+  const location = useLocation();
+  const match = location.pathname.match(/\/incidents\/(\d+)/);
+  const incidentId = match ? parseInt(match[1]) : null;
+
+  // 2. Fetch Chat History when opened or ID changes
+  useEffect(() => {
+    if (incidentId && isOpen) {
+      getChatHistory(incidentId).then(history => {
+        if (history.length === 0) {
+          setMessages([{ id: 'welcome', sender: 'bot', content: 'Hi! I have analyzed this incident. Ask me anything about the root cause or the recommended fix.' }]);
+        } else {
+          setMessages(history);
+        }
+      }).catch(err => console.error("Failed to load chat", err));
+    }
+  }, [incidentId, isOpen]);
+
+  // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || !incidentId) return;
 
-    // 1. Add User Message
-    const userMsg = { id: Date.now(), sender: 'user', text: input };
-    setMessages(prev => [...prev, userMsg]);
+    // 1. Add User Message Locally
+    const userText = input;
+    const tempId = Date.now();
+    setMessages(prev => [...prev, { id: tempId, sender: 'user', content: userText }]);
     setInput('');
     setIsTyping(true);
 
-    // 2. Mock AI Response (Later we will connect this to FastAPI /chat)
-    setTimeout(() => {
-      const botMsg = { 
-        id: Date.now() + 1, 
-        sender: 'bot', 
-        text: 'Because the max_connections limit was hit, the Node.js connection pool queued requests until they timed out. I recommend setting up PgBouncer.' 
-      };
-      setMessages(prev => [...prev, botMsg]);
+    try {
+      // 2. Call Real API
+      const aiResponse = await sendChatMessage(incidentId, userText);
+      setMessages(prev => [...prev, aiResponse]);
+    } catch (err) {
+      console.error(err);
+      setMessages(prev => [...prev, { id: Date.now(), sender: 'bot', content: 'Sorry, I encountered an error. Please try again.' }]);
+    } finally {
       setIsTyping(false);
-    }, 2000);
+    }
   };
+
+  // If we aren't on an incident page, completely hide the chat button!
+  if (!incidentId) return null;
 
   return (
     <>
@@ -95,7 +116,7 @@ export default function ChatPanel() {
                         ? 'bg-brand-900 text-white rounded-tr-none' 
                         : 'bg-white border border-brand-100 text-brand-900 rounded-tl-none shadow-sm'
                     }`}>
-                      {msg.text}
+                      {msg.content}
                     </div>
                   </div>
                 </div>

@@ -51,11 +51,31 @@ class Incident(Base):
 
     organization:    Mapped["Organization | None"] = relationship(back_populates="incidents")
     user:            Mapped["User"]                = relationship(back_populates="incidents")
-    report:          Mapped["Report | None"]       = relationship(back_populates="incident")
+    report:          Mapped["Report | None"]       = relationship(back_populates="incident", cascade="all, delete-orphan")
     
     # cascade="all, delete-orphan" ensures if an incident is deleted, its logs/chats are too.
     agent_logs:      Mapped[list["AgentLog"]]      = relationship(back_populates="incident", cascade="all, delete-orphan")
     chat_messages:   Mapped[list["ChatMessage"]]   = relationship(back_populates="incident", cascade="all, delete-orphan")
+
+    @property
+    def owner(self) -> str:
+        return self.user.email if self.user else "Unknown"
+
+    @property
+    def sequential_id(self) -> int:
+        from sqlalchemy import func
+        from sqlalchemy.orm import object_session
+        session = object_session(self)
+        if session is None:
+            return self.id
+        
+        # Calculate how many incidents this user has with an ID <= this one.
+        # If older incidents are deleted, this naturally shifts down to 1.
+        count = session.query(func.count(Incident.id)).filter(
+            Incident.user_id == self.user_id,
+            Incident.id <= self.id
+        ).scalar()
+        return count or self.id
 
 
 class Report(Base):
