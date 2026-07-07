@@ -7,14 +7,24 @@ import os
 import firebase_admin
 from firebase_admin import credentials
 
-# Initialize the Firebase Admin SDK using the service-account JSON.
-# The path is configurable so it can differ between local dev and Docker
-# (where the file lives at a different location than the project root).
-FIREBASE_CREDENTIALS_PATH = os.getenv(
-    "FIREBASE_CREDENTIALS_PATH", "firebase-service-account.json"
-)
+# Initialize the Firebase Admin SDK.
+# In production, we pass the parsed JSON dictionary via FIREBASE_CREDENTIALS_JSON env var.
+# In local dev, we fall back to reading the firebase-service-account.json file.
+FIREBASE_CREDENTIALS_JSON = os.getenv("FIREBASE_CREDENTIALS_JSON")
+
 if not firebase_admin._apps:
-    cred = credentials.Certificate(FIREBASE_CREDENTIALS_PATH)
+    if FIREBASE_CREDENTIALS_JSON:
+        try:
+            cred_dict = json.loads(FIREBASE_CREDENTIALS_JSON)
+            cred = credentials.Certificate(cred_dict)
+        except Exception as e:
+            raise RuntimeError(f"Failed to parse FIREBASE_CREDENTIALS_JSON: {e}")
+    else:
+        FIREBASE_CREDENTIALS_PATH = os.getenv(
+            "FIREBASE_CREDENTIALS_PATH", "firebase-service-account.json"
+        )
+        cred = credentials.Certificate(FIREBASE_CREDENTIALS_PATH)
+        
     firebase_admin.initialize_app(cred)
 
 
