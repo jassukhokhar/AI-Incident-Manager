@@ -30,8 +30,9 @@ def root_cause_agent(state: dict) -> dict:
     chain = prompt | github_gpt4o.with_structured_output(schemas.RootCauseOutput)
     
     try:
-        # We retrieve the past incidents right here, just before the agent needs them!
-        past_incidents = recall_similar(state.get("raw_log", ""))
+        # We retrieve the past incidents using the clean log analyzer summary instead of noisy raw logs!
+        log_summary = state.get("log_analysis", {}).get("summary", "")
+        past_incidents = recall_similar(log_summary)
         
         result = chain.invoke({
             "analysis": json.dumps(state["log_analysis"], indent=2), 
