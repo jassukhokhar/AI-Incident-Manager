@@ -14,6 +14,13 @@ DATABASE_URL = os.getenv(
     "postgresql://postgres:PASS@localhost:5432/incidents",
 )
 
+# Convert connection string from Render/Heroku (postgres://) to SQLAlchemy 1.4/2.0 compatible format
+if DATABASE_URL:
+    if DATABASE_URL.startswith("postgres://"):
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+    elif DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+
 # The Engine manages the connection pool to Postgres (created once, app-wide).
 # echo prints every SQL statement (incl. raw log/PII payloads) to stdout, so it
 # must NOT be on by default. Enable only when SQL_ECHO=true in the environment.
