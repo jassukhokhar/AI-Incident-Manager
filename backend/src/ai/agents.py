@@ -3,8 +3,8 @@ import json
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import SystemMessage
 
-# We import the single Groq LLM instance from your existing client setup!
-from src.ai.client import llm
+# Import the specialized models from our heterogeneous client setup!
+from src.ai.client import gemini_flash, gemini_pro, groq_llama_8b, groq_llama_70b, github_gpt4o
 from src.ai import schemas
 from src.ai import prompts
 
@@ -14,7 +14,7 @@ def log_analyzer_agent(state: dict) -> dict:
         SystemMessage(content=prompts.LOG_ANALYZER_PROMPT),
         ("human", "Raw Log: {raw_log}")
     ])
-    chain = prompt | llm.with_structured_output(schemas.LogAnalyzerOutput)
+    chain = prompt | groq_llama_8b.with_structured_output(schemas.LogAnalyzerOutput)
     
     result = chain.invoke({"raw_log": state["raw_log"]})
     return {"log_analysis": result.model_dump() if result else {}}
@@ -27,7 +27,7 @@ def root_cause_agent(state: dict) -> dict:
         SystemMessage(content=prompts.ROOT_CAUSE_PROMPT),
         ("human", "Log Analysis: {analysis}\n\nPast Similar Incidents: {past}")
     ])
-    chain = prompt | llm.with_structured_output(schemas.RootCauseOutput)
+    chain = prompt | github_gpt4o.with_structured_output(schemas.RootCauseOutput)
     
     try:
         # We retrieve the past incidents right here, just before the agent needs them!
@@ -37,14 +37,20 @@ def root_cause_agent(state: dict) -> dict:
             "analysis": json.dumps(state["log_analysis"], indent=2), 
             "past": json.dumps(past_incidents, indent=2)
         })
-        return {"root_cause": result.model_dump() if result else {}}
+        return {
+            "root_cause": result.model_dump() if result else {},
+            "past_incidents": past_incidents
+        }
     except Exception as e:
         print(f"Error in root_cause_agent: {e}")
-        return {"root_cause": {
-            "primary_cause": "Unknown due to AI processing error.",
-            "confidence_score": 0.0,
-            "related_components": []
-        }}
+        return {
+            "root_cause": {
+                "primary_cause": "Unknown due to AI processing error.",
+                "confidence_score": 0.0,
+                "related_components": []
+            },
+            "past_incidents": []
+        }
 
 def monitoring_agent(state: dict) -> dict:
     """Checks for CPU/Memory spikes."""
@@ -52,7 +58,7 @@ def monitoring_agent(state: dict) -> dict:
         SystemMessage(content=prompts.MONITORING_PROMPT),
         ("human", "Log Analysis: {analysis}")
     ])
-    chain = prompt | llm.with_structured_output(schemas.MonitoringOutput)
+    chain = prompt | groq_llama_8b.with_structured_output(schemas.MonitoringOutput)
     
     try:
         result = chain.invoke({"analysis": json.dumps(state["log_analysis"], indent=2)})
@@ -67,7 +73,7 @@ def severity_agent(state: dict) -> dict:
         SystemMessage(content=prompts.SEVERITY_PROMPT),
         ("human", "Root Cause: {root_cause}\nMonitoring Data: {monitoring}")
     ])
-    chain = prompt | llm.with_structured_output(schemas.SeverityOutput)
+    chain = prompt | groq_llama_8b.with_structured_output(schemas.SeverityOutput)
     
     try:
         result = chain.invoke({
@@ -85,7 +91,7 @@ def fix_agent(state: dict) -> dict:
         SystemMessage(content=prompts.FIX_RECOMMENDATION_PROMPT),
         ("human", "Root Cause Data: {root_cause}")
     ])
-    chain = prompt | llm.with_structured_output(schemas.FixRecommendationOutput)
+    chain = prompt | github_gpt4o.with_structured_output(schemas.FixRecommendationOutput)
     
     try:
         result = chain.invoke({"root_cause": json.dumps(state.get("root_cause", {}), indent=2)})
@@ -100,7 +106,7 @@ def recovery_agent(state: dict) -> dict:
         SystemMessage(content=prompts.RECOVERY_PLANNER_PROMPT),
         ("human", "Root Cause: {root_cause}\nRecommended Fixes: {fix}")
     ])
-    chain = prompt | llm.with_structured_output(schemas.RecoveryPlannerOutput)
+    chain = prompt | groq_llama_8b.with_structured_output(schemas.RecoveryPlannerOutput)
     
     try:
         result = chain.invoke({
@@ -125,7 +131,7 @@ def report_agent(state: dict) -> dict:
         Recovery: {rec}
         """)
     ])
-    chain = prompt | llm.with_structured_output(schemas.FinalReportOutput)
+    chain = prompt | groq_llama_70b.with_structured_output(schemas.FinalReportOutput)
     
     try:
         result = chain.invoke({

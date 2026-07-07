@@ -320,7 +320,7 @@ def get_analytics(
 
 from src.schemas import ChatMessageCreate, ChatMessageOut
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
-from src.ai.client import llm
+from src.ai.client import groq_llama_70b
 
 @app.get("/incidents/{incident_id}/chat", response_model=list[ChatMessageOut])
 def get_chat_history(
@@ -389,7 +389,7 @@ def send_chat_message(
             messages.append(AIMessage(content=msg.content))
 
     # 3. Get AI Response
-    ai_response = llm.invoke(messages)
+    ai_response = groq_llama_70b.invoke(messages)
 
     # 4. Save AI Message
     ai_msg = models.ChatMessage(

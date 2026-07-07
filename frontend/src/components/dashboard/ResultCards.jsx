@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Code, Database, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Code, Database, AlertTriangle, ShieldCheck, History } from 'lucide-react';
 
 export default function ResultCards({ analysis }) {
   // We track which card is currently expanded (null means all closed)
@@ -61,6 +61,17 @@ export default function ResultCards({ analysis }) {
       details: recovery.step_by_step_plan 
         ? recovery.step_by_step_plan.map((step, i) => `${i + 1}. ${step}`).join('\n')
         : "Recovery plan skipped or unavailable."
+    },
+    {
+      id: 'past_incidents',
+      title: 'Correlated Incidents (RAG)',
+      icon: <History size={20} className="text-indigo-500" />,
+      summary: analysis.past_incidents && analysis.past_incidents.length > 0
+        ? `Found ${analysis.past_incidents.length} matching historical incident(s) in database.`
+        : 'No similar past incidents found.',
+      details: analysis.past_incidents && analysis.past_incidents.length > 0
+        ? analysis.past_incidents.map((inc, i) => `Incident #${String(inc.id).padStart(4, '0')}:\n${inc.summary}`).join('\n\n---\n\n')
+        : "No matching historical incidents detected in database."
     }
   ];
 

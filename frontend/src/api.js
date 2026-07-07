@@ -1,6 +1,6 @@
 import { auth } from './firebase';
 
-export const API = import.meta.env.VITE_API_URL; 
+export const API = import.meta.env.VITE_API_URL;
 
 // --- Async Auth Header Generator ---
 // Instead of reading from localStorage, we ask Firebase for a fresh, secure ID Token
@@ -9,13 +9,13 @@ export async function authHeaders(extra = {}) {
   if (!user) {
     throw new Error("No user logged in");
   }
-  
+
   // Gets the current token, or automatically refreshes it if it expired!
-  const token = await user.getIdToken(); 
-  
-  return { 
-    Authorization: `Bearer ${token}`, 
-    ...extra 
+  const token = await user.getIdToken();
+
+  return {
+    Authorization: `Bearer ${token}`,
+    ...extra
   };
 }
 
@@ -66,7 +66,7 @@ export async function deleteIncident(id) {
     throw new Error(errorData.detail || `Delete failed (${res.status})`);
   }
   // 204 No Content has no JSON body to return!
-  return true; 
+  return true;
 }
 
 export async function getAnalytics() {
