@@ -65,16 +65,25 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # the CORS_ORIGINS env var (comma-separated) so production can lock this down to
 # the real domain instead of the Vite dev server. Defaults to local dev.
 CORS_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
+
+# Foolproof check: if '*' is allowed or no origins specified, credentials must be False to avoid FastAPI crashes/400s
+if "*" in CORS_ORIGINS or not CORS_ORIGINS:
+    allow_origins = ["*"]
+    allow_credentials = False
+else:
+    allow_origins = CORS_ORIGINS
+    allow_credentials = True
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],                        # GET, POST, DELETE, ...
-    allow_headers=["*"],                        # incl. Authorization
+    allow_origins=allow_origins,
+    allow_credentials=allow_credentials,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 Instrumentator().instrument(app).expose(app)
