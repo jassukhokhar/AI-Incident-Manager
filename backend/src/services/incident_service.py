@@ -106,8 +106,12 @@ class IncidentService:
                         db.add(report_row)
                         db.commit()
 
-                        # Index for future RAG (embed clean summary instead of noisy raw logs)
-                        index_report(report_row.id, report_row.summary)
+                        # Index for future RAG (embed clean summary instead of noisy raw logs).
+                        # Non-fatal: a bad embedding call must not mark a successful run as failed.
+                        try:
+                            index_report(report_row.id, report_row.summary)
+                        except Exception as embed_err:
+                            print(f"[pipeline] RAG indexing skipped for report {report_row.id}: {embed_err}")
         except Exception as e:
             # Never let a background failure leave the incident stuck on "analyzing".
             db.rollback()

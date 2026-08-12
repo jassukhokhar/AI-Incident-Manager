@@ -26,10 +26,10 @@ export default function IncidentDetail() {
         getIncident(id).then(data => {
             setIncident(data);
             // If it's already resolved in the DB, skip the animation
-            if (data.status === 'resolved') {
+            if (data.status === 'resolved' || data.status === 'failed') {
                 setPipelineState({
-                    status: 'completed',
-                    completedAgents: AGENT_SEQUENCE,
+                    status: data.status === 'failed' ? 'failed' : 'completed',
+                    completedAgents: data.status === 'failed' ? [] : AGENT_SEQUENCE,
                     currentAgent: null
                 });
             }
@@ -38,7 +38,7 @@ export default function IncidentDetail() {
 
   // 2. Custom SSE Reader using fetch() with robust buffering
   useEffect(() => {
-    if (pipelineState.status === 'completed') return;
+    if (pipelineState.status === 'completed' || pipelineState.status === 'failed') return;
 
     let reader;
     const startStream = async () => {
@@ -82,6 +82,15 @@ export default function IncidentDetail() {
               setPipelineState({
                 status: 'completed',
                 completedAgents: AGENT_SEQUENCE,
+                currentAgent: null
+              });
+              const updatedIncident = await getIncident(id);
+              setIncident(updatedIncident);
+              break;
+            } else if (data.status === "FAILED") {
+              setPipelineState({
+                status: 'failed',
+                completedAgents: [],
                 currentAgent: null
               });
               const updatedIncident = await getIncident(id);
@@ -148,6 +157,10 @@ export default function IncidentDetail() {
                     {pipelineState.status === 'analyzing' ? (
                         <span className="bg-brand-100 text-brand-700 px-3 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-2">
                             <Loader2 size={12} className="animate-spin" /> Analyzing
+                        </span>
+                    ) : pipelineState.status === 'failed' ? (
+                        <span className="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-2">
+                            <AlertTriangle size={12} /> Failed
                         </span>
                     ) : (
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase">

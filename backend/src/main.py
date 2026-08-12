@@ -421,7 +421,7 @@ async def stream_incident_status(
          raise HTTPException(status_code=404, detail="Incident not found")
 
     # Terminal states at which there is nothing more to stream.
-    TERMINAL_STATUSES = {"resolved", "closed"}
+    TERMINAL_STATUSES = {"resolved", "closed", "failed"}
     # Hard ceiling so a stuck/never-finishing incident can't hold this
     # connection (and its DB session) open forever. 5 min / 1s poll = 300 ticks.
     MAX_TICKS = 300
@@ -457,7 +457,10 @@ async def stream_incident_status(
             # Expire the cached object so SQLAlchemy re-fetches the fresh status.
             db.expire(incident)
             if incident.status in TERMINAL_STATUSES:
-                yield "data: {\"status\": \"COMPLETED\"}\n\n"
+                if incident.status == "failed":
+                    yield "data: {\"status\": \"FAILED\"}\n\n"
+                else:
+                    yield "data: {\"status\": \"COMPLETED\"}\n\n"
                 return
 
             # Wait 1 second before checking the DB again
