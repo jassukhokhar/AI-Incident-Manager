@@ -4,7 +4,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import SystemMessage
 
 # Import the specialized models from our heterogeneous client setup!
-from src.ai.client import gemini_flash, gemini_pro, groq_llama_8b, groq_llama_70b, github_gpt4o
+from src.ai.client import groq_llama_8b, groq_llama_70b
 from src.ai import schemas
 from src.ai import prompts
 
@@ -27,13 +27,17 @@ def root_cause_agent(state: dict) -> dict:
         SystemMessage(content=prompts.ROOT_CAUSE_PROMPT),
         ("human", "Log Analysis: {analysis}\n\nPast Similar Incidents: {past}")
     ])
-    chain = prompt | github_gpt4o.with_structured_output(schemas.RootCauseOutput)
-    
+    chain = prompt | groq_llama_70b.with_structured_output(schemas.RootCauseOutput)
+
     try:
         # We retrieve the past incidents using the clean log analyzer summary instead of noisy raw logs!
         log_summary = state.get("log_analysis", {}).get("summary", "")
-        past_incidents = recall_similar(log_summary)
-        
+        try:
+            past_incidents = recall_similar(log_summary) if log_summary else []
+        except Exception as rag_err:
+            print(f"RAG recall skipped in root_cause_agent: {rag_err}")
+            past_incidents = []
+
         result = chain.invoke({
             "analysis": json.dumps(state["log_analysis"], indent=2), 
             "past": json.dumps(past_incidents, indent=2)
@@ -92,7 +96,7 @@ def fix_agent(state: dict) -> dict:
         SystemMessage(content=prompts.FIX_RECOMMENDATION_PROMPT),
         ("human", "Root Cause Data: {root_cause}")
     ])
-    chain = prompt | github_gpt4o.with_structured_output(schemas.FixRecommendationOutput)
+    chain = prompt | groq_llama_70b.with_structured_output(schemas.FixRecommendationOutput)
     
     try:
         result = chain.invoke({"root_cause": json.dumps(state.get("root_cause", {}), indent=2)})
