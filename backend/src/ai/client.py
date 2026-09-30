@@ -27,16 +27,16 @@ gemini_pro = ChatGoogleGenerativeAI(
     temperature=0.1,
 )
 
-# --- Model 3: Groq Llama 3.3 70B (Helper tasks) ---
+# --- Model 3: Groq GPT-OSS 20B (Helper tasks) ---
 groq_llama_8b = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-20b",
     groq_api_key=os.getenv("GROQ_API_KEY"),
     temperature=0.1,
 )
 
-# --- Model 4: Groq Llama 3.3 70B (High-quality Text Synthesis) ---
+# --- Model 4: Groq GPT-OSS 120B (High-quality Text Synthesis & Reasoning) ---
 groq_llama_70b = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     groq_api_key=os.getenv("GROQ_API_KEY"),
     temperature=0.1,
 )

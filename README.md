@@ -28,7 +28,7 @@ and generating a full post-mortem report.
 |-------|-------------|
 | **Frontend** | React 19, Vite, Tailwind CSS v4, React Router 7, Framer Motion, Recharts |
 | **Backend** | FastAPI, Uvicorn, Pydantic v2, SlowAPI, Python 3.14 |
-| **Agentic AI** | LangGraph, LangChain, Groq (`llama-3.3-70b-versatile`) |
+| **Agentic AI** | LangGraph, LangChain, Groq (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`) |
 | **RAG / Embeddings** | Google Gemini (`gemini-embedding-001`, 768-dim), pgvector |
 | **Database** | PostgreSQL 17 + `pgvector`, SQLAlchemy 2.0 |
 | **Auth** | Firebase Authentication + `firebase-admin` |
