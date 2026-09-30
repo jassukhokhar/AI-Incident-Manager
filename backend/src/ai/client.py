@@ -27,9 +27,9 @@ gemini_pro = ChatGoogleGenerativeAI(
     temperature=0.1,
 )
 
-# --- Model 3: Groq Llama 3.1 8B (Sub-second Helper tasks) ---
+# --- Model 3: Groq Llama 3.3 70B (Helper tasks) ---
 groq_llama_8b = ChatGroq(
-    model="llama-3.1-8b-instant",
+    model="llama-3.3-70b-versatile",
     groq_api_key=os.getenv("GROQ_API_KEY"),
     temperature=0.1,
 )
