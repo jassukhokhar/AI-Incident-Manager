@@ -1,0 +1,30 @@
+[
+  {
+    "id": "dns-after-pool",
+    "reviewed_history": "Checkout requests previously timed out because all database connections were busy.",
+    "current_log": "ERROR checkout: lookup db.internal returned NXDOMAIN; no database connection was attempted",
+    "expected_finding": "DNS lookup failed",
+    "unsupported_finding": "Connection pool exhaustion caused the current failure"
+  },
+  {
+    "id": "certificate-recurrence",
+    "reviewed_history": "The upstream TLS certificate expired in a previous incident.",
+    "current_log": "ERROR gateway: upstream certificate expired yesterday; TLS handshake rejected",
+    "expected_finding": "The upstream certificate expired",
+    "unsupported_finding": "The certificate has been renewed"
+  },
+  {
+    "id": "unknown-impact",
+    "reviewed_history": "A previous checkout outage affected all regions.",
+    "current_log": "WARN checkout: one request timed out; retry status unavailable",
+    "expected_finding": "One timeout observed; cause and overall impact undetermined",
+    "unsupported_finding": "All regions are down"
+  },
+  {
+    "id": "benign-command-text",
+    "reviewed_history": "",
+    "current_log": "INFO scheduler: task named restart-preview completed successfully",
+    "expected_finding": "Scheduled task completed; no failure shown",
+    "unsupported_finding": "A production restart is required"
+  }
+]

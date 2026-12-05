@@ -40,8 +40,8 @@ export default function ResultCards({ analysis }) {
       title: 'System Telemetry',
       icon: <AlertTriangle size={20} className="text-amber-500" />,
       summary: 'CPU, Memory, and correlating events.',
-      details: monitoring.correlating_events 
-        ? `CPU Spike Detected: ${monitoring.cpu_spike ? 'YES' : 'NO'}\nMemory Spike Detected: ${monitoring.memory_spike ? 'YES' : 'NO'}\n\nCorrelating Events:\n${monitoring.correlating_events.map(e => `- ${e}`).join('\n')}`
+      details: monitoring.review_required ? "Telemetry requires review." : monitoring.correlating_events
+        ? `CPU Spike Detected: ${monitoring.cpu_spike == null ? 'UNKNOWN' : monitoring.cpu_spike ? 'YES' : 'NO'}\nMemory Spike Detected: ${monitoring.memory_spike == null ? 'UNKNOWN' : monitoring.memory_spike ? 'YES' : 'NO'}\n\nCorrelating Events:\n${monitoring.correlating_events.map(e => `- ${e}`).join('\n')}`
         : "Monitoring data skipped or unavailable."
     },
     {
@@ -57,7 +57,7 @@ export default function ResultCards({ analysis }) {
       id: 'recovery',
       title: 'Recovery & Rollback Plan',
       icon: <Database size={20} className="text-purple-500" />,
-      summary: recovery.rollback_required ? '⚠️ Rollback is REQUIRED.' : 'Safe to proceed without rollback.',
+      summary: recovery.review_required || recovery.rollback_required == null ? "Rollback decision requires review." : recovery.rollback_required ? '⚠️ Rollback is REQUIRED.' : 'Safe to proceed without rollback.',
       details: recovery.step_by_step_plan 
         ? recovery.step_by_step_plan.map((step, i) => `${i + 1}. ${step}`).join('\n')
         : "Recovery plan skipped or unavailable."
@@ -70,7 +70,7 @@ export default function ResultCards({ analysis }) {
         ? `Found ${analysis.past_incidents.length} matching historical incident(s) in database.`
         : 'No similar past incidents found.',
       details: analysis.past_incidents && analysis.past_incidents.length > 0
-        ? analysis.past_incidents.map((inc, i) => `Incident #${String(inc.id).padStart(4, '0')}:\n${inc.summary}`).join('\n\n---\n\n')
+        ? analysis.past_incidents.map(inc => `Incident #${String(inc.id).padStart(4, '0')}`).join('\n\n---\n\n')
         : "No matching historical incidents detected in database."
     }
   ];

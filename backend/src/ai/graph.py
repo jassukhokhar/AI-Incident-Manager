@@ -10,8 +10,10 @@ from src.ai.agents import (
 
 # 1. THE STATE
 class IncidentState(TypedDict, total=False):
-    raw_log: str
-    past_incidents: list[str]
+    evidence: dict[str, str]
+    log_statistics: dict
+    owner_id: int
+    past_incidents: list[dict]
     log_analysis: dict
     root_cause: dict
     monitoring: dict

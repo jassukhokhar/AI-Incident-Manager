@@ -91,6 +91,13 @@ class Report(Base):
     incident:    Mapped["Incident"]  = relationship(back_populates="report")
 
 
+class MemoryApproval(Base):
+    """Only reviewed reports have a row. Existing reports start unapproved."""
+    __tablename__ = "memory_approvals"
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), primary_key=True)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class AgentLog(Base):
     __tablename__ = "agent_logs"
 

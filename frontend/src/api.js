@@ -44,6 +44,15 @@ export async function getIncident(id) {
   return res.json();
 }
 
+export async function reviewMemory(id, approved) {
+  const headers = await authHeaders({ "Content-Type": "application/json" });
+  const response = await fetch(`${API}/incidents/${id}/memory`, {
+    method: 'PUT', headers, body: JSON.stringify({ approved }),
+  });
+  if (!response.ok) throw new Error('Could not update report approval. Please retry.');
+  return response.json();
+}
+
 export async function updateIncidentStatus(id, status) {
   const headers = await authHeaders({ "Content-Type": "application/json" });
   const res = await fetch(`${API}/incidents/${id}`, {

@@ -1,5 +1,4 @@
 # src/services/incident_service.py
-import json
 import time
 from sqlalchemy.orm import Session
 from src.db import models
@@ -7,7 +6,7 @@ from src.db.database import SessionLocal
 from src.schemas import IncidentCreate
 
 from src.ai.graph import incident_workflow
-from src.ai.retrieval import index_report
+from src.pipeline.ingest import ingest
 from src.pipeline.pipeline import process_log
 
 class IncidentService:
@@ -44,27 +43,26 @@ class IncidentService:
         """
         print(f"[pipeline] Starting background AI pipeline for incident {incident_id}")
 
-        # 0. Legacy Pipeline Pre-Processing!
-        try:
-            processed_log = process_log(raw_log)
-            structured_payload = {
-                "summary": processed_log.summary(),
-                "error_lines": [e.raw for e in processed_log.entries if e.is_error]
-            }
-            ai_input_log = json.dumps(structured_payload, indent=2)
-            print("[pipeline] Successfully pre-processed log with legacy pipeline")
-        except Exception as e:
-            print(f"[pipeline] Legacy pipeline failed, falling back to raw log. Error: {e}")
-            ai_input_log = raw_log
-
         db = SessionLocal()
         try:
+            incident = db.get(models.Incident, incident_id)
+            if incident is None:
+                return
+            initial_state = {
+                "evidence": {str(number): line for number, line in ingest(raw_log)},
+                "owner_id": incident.user_id,
+            }
+            try:
+                initial_state["log_statistics"] = process_log(raw_log).summary()
+            except (TypeError, ValueError, AttributeError):
+                # A malformed structured log can still be reviewed as numbered text.
+                initial_state["log_statistics"] = {}
             start_time = time.time()
             # Accumulate the entire state to pass to the frontend
             full_state = {}
 
             # 2. Stream the LangGraph execution!
-            for event in incident_workflow.stream({"raw_log": ai_input_log}):
+            for event in incident_workflow.stream(initial_state):
                 for agent_name, agent_output in event.items():
                     print(f"[pipeline] Agent {agent_name} completed.")
 
@@ -91,9 +89,10 @@ class IncidentService:
 
                         # Update the main incident row
                         incident = db.query(models.Incident).filter(models.Incident.id == incident_id).first()
-                        incident.status = "resolved"
+                        incident.status = "investigating"
                         incident.severity = report_data.get("severity", "UNKNOWN")
-                        incident.service = report_data.get("service_name", incident.service)
+                        if not report_data["review_required"]:
+                            incident.service = report_data.get("service_name") or incident.service
                         # SAVE THE FULL STATE (Root Cause, Monitoring, Fixes, Recovery, Report)
                         incident.analysis = full_state
 
@@ -106,12 +105,6 @@ class IncidentService:
                         db.add(report_row)
                         db.commit()
 
-                        # Index for future RAG (embed clean summary instead of noisy raw logs).
-                        # Non-fatal: a bad embedding call must not mark a successful run as failed.
-                        try:
-                            index_report(report_row.id, report_row.summary)
-                        except Exception as embed_err:
-                            print(f"[pipeline] RAG indexing skipped for report {report_row.id}: {embed_err}")
         except Exception as e:
             # Never let a background failure leave the incident stuck on "analyzing".
             db.rollback()

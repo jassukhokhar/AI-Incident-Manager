@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckCircle, CircleDashed, Loader2, AlertTriangle, Activity, FileText } from 'lucide-react';
 import ResultCards from './ResultCards';
-import { getIncident, authHeaders, API } from '../../api';
+import { getIncident, reviewMemory, authHeaders, API } from '../../api';
 
 // The exact 7 agents we built in the backend graph
 const AGENT_SEQUENCE = [
@@ -15,6 +15,20 @@ export default function IncidentDetail() {
     const { id } = useParams();
 
     const [incident, setIncident] = useState(null);
+    const [savingReview, setSavingReview] = useState(false);
+    const [reviewError, setReviewError] = useState('');
+    async function changeApproval() {
+        setSavingReview(true);
+        setReviewError('');
+        try {
+            const result = await reviewMemory(id, !incident.memory_approved);
+            setIncident(current => current?.id === incident.id ? { ...current, ...result } : current);
+        } catch (error) {
+            setReviewError(error.message);
+        } finally {
+            setSavingReview(false);
+        }
+    }
     const [pipelineState, setPipelineState] = useState({
         status: 'analyzing', // 'analyzing' or 'completed'
         completedAgents: [],
@@ -26,7 +40,7 @@ export default function IncidentDetail() {
         getIncident(id).then(data => {
             setIncident(data);
             // If it's already resolved in the DB, skip the animation
-            if (data.status === 'resolved' || data.status === 'failed') {
+            if (data.analysis || data.status === 'resolved' || data.status === 'failed') {
                 setPipelineState({
                     status: data.status === 'failed' ? 'failed' : 'completed',
                     completedAgents: data.status === 'failed' ? [] : AGENT_SEQUENCE,
@@ -283,6 +297,22 @@ export default function IncidentDetail() {
                     </motion.div>
 
                     {/* Original Technical Deep Dive Cards */}
+                    <section className="bg-white rounded-xl p-6 border border-brand-100">
+                        {incident.analysis.final_report?.review_required && <p className="mb-3">This report needs operator review. Only verified findings are shown in the summary.</p>}
+                        <details>
+                            <summary>Review source lines and citations</summary>
+                            <pre className="overflow-auto max-h-80 whitespace-pre-wrap">{(incident.raw_log || '').split(/\r?\n/).map((line, i) => `${i + 1}  ${line}`).join('\n')}</pre>
+                            {Object.entries(incident.analysis).filter(([, stage]) => Array.isArray(stage?.evidence_lines)).map(([name, stage]) => (
+                                <p key={name}>{name.replaceAll('_', ' ')} — {stage.evidence_lines.join(', ') || 'Review required'}</p>
+                            ))}
+                        </details>
+                        {incident.can_review_memory && incident.analysis.final_report?.review_required === false && (
+                            <button type="button" className="mt-4 underline" disabled={savingReview} onClick={changeApproval}>
+                                {incident.memory_approved ? 'Withdraw from incident memory' : 'Approve reviewed report for reuse'}
+                            </button>
+                        )}
+                        {reviewError && <p role="alert">{reviewError}</p>}
+                    </section>
                     <div>
                         <h2 className="text-2xl font-bold text-brand-900 mb-6 flex items-center gap-2">
                             Technical Deep Dive

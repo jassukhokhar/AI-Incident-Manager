@@ -33,6 +33,12 @@ class IncidentDetailOut(BaseModel):     # the FULL incident (for the detail page
     raw_log: str | None = None
     analysis: dict | None = None        # {"pipeline": ..., "ai": ..., "deep_dive": ...}
     report: dict | None = None          # the final IncidentReport content
+    memory_approved: bool = False
+    can_review_memory: bool = False
+
+
+class MemoryReview(BaseModel):
+    approved: bool
 
 
 Status = Literal["open", "investigating", "resolved", "closed"]
