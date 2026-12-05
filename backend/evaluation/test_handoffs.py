@@ -1,5 +1,6 @@
 """Offline contract tests. Model responses are deliberate fixtures, not accuracy estimates."""
 import os
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -38,6 +39,20 @@ class Handoffs(unittest.TestCase):
             reply = checked_chat_answer(model, data_messages("Explain this incident", self.lines),
                                         "Which resource is exhausted?", self.lines)
             self.assertEqual(reply == model.invoke.return_value.content, supported)
+
+    def test_reviewer_can_see_updates_outside_candidate_citations(self):
+        verifier = Mock()
+        verdict = verifier.with_structured_output.return_value.invoke
+        verdict.return_value = schemas.EvidenceVerdict(supported=False)
+        candidate = schemas.LogAnalyzerOutput(summary="Queue is still paused", stack_trace="",
+                                               error_codes=[], timestamps=[], evidence_lines=[1])
+        lines = {"1": "Queue paused", "2": "Queue resumed"}
+        self.assertFalse(check_handoff(verifier, "log_analysis", candidate, lines))
+        system, data = verdict.call_args.args[0]
+        self.assertNotIn("Queue resumed", system.content)
+        payload = json.loads(data.content)
+        self.assertEqual(payload["candidate"]["evidence_lines"], [1])
+        self.assertEqual(payload["current_incident_lines"], lines)
 
     def test_graph_withholds_unverified_diagnosis_and_recovery(self):
         with patch.object(agents, "groq_llama_8b") as model, patch.object(agents, "recall_similar") as recall:
