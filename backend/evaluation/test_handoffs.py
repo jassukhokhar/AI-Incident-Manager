@@ -40,6 +40,26 @@ class Handoffs(unittest.TestCase):
                                         "Which resource is exhausted?", self.lines)
             self.assertEqual(reply == model.invoke.return_value.content, supported)
 
+    def test_chat_distinguishes_errors_from_review_and_withholds_draft(self):
+        model = Mock()
+        messages = data_messages("Explain the last observation", self.lines)
+        def reply():
+            return checked_chat_answer(model, messages, "What happened?", self.lines)
+        model.invoke.side_effect = TimeoutError("fixture")
+        self.assertIn("answer generation", reply())
+        model.invoke.side_effect = None
+        model.invoke.return_value.content = " "
+        self.assertIn("returned no answer", reply())
+        model.invoke.return_value.content = "An unsupported claim"
+        reviewer = model.with_structured_output.return_value.invoke
+        reviewer.side_effect = TimeoutError("fixture")
+        self.assertIn("complete evidence review", reply())
+        reviewer.side_effect = None
+        reviewer.return_value = None
+        self.assertIn("no usable decision", reply())
+        reviewer.return_value = schemas.EvidenceVerdict(supported=False)
+        self.assertIn("withheld the proposed answer", reply())
+
     def test_reviewer_can_see_updates_outside_candidate_citations(self):
         verifier = Mock()
         verdict = verifier.with_structured_output.return_value.invoke

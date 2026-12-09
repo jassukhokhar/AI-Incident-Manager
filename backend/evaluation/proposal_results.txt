@@ -1,0 +1,30 @@
+NumPy 2.5.0
+1. SAIGuard-style cutoff simulation, healthy data only. Target 1%.
+Original seeds: agents, fixed alarms, calibrated alarms out of 20,000
+8 250 189
+20 504 210
+50 1284 210
+80 2019 141
+30 fresh runs per row, 20,000 paired test decisions per run.
+agents  correlation  fixed mean  calibrated mean  mean drop (pp)  runs with fewer alarms
+     8          0.0      1.204%           1.023%           0.181              24/30
+    20          0.0      2.792%           0.976%           1.816              30/30
+    50          0.0      6.672%           0.989%           5.683              30/30
+    80          0.0     10.428%           0.963%           9.465              30/30
+     8          0.5      1.027%           1.034%          -0.007              15/30
+    20          0.5      2.031%           0.989%           1.042              30/30
+    50          0.5      3.630%           1.018%           2.612              30/30
+    80          0.5      4.939%           0.983%           3.956              30/30
+
+2. Exhaustive six-step sequences. Threshold = 1.
+risk levels, histories, original groups, extended groups, groups split
+2 64 32 45 11
+3 729 121 229 57
+Counts describe distinguishable summaries, not predictive accuracy.
+
+3. Hypothetical cost model for 10,000 requests. Miss costs 20, false block costs 1.
+assumed attack share, cost A, cost B, savings from lower-cost option
+2% 748 498 250
+4% 896 896 0
+10% 1340 2090 750
+Break-even attack share under these assumptions: 4.00%
