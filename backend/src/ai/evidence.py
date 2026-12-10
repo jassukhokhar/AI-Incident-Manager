@@ -4,6 +4,7 @@ import logging
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.ai.schemas import EvidenceVerdict
+from src.ai.prompts import SEVERITY_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,9 @@ def check_handoff(model, stage, candidate, lines):
         "unjustified certainty, unrelated tasks, and disproportionate changes or rollback. "
         "Check the other lines for corrections, later outcomes and scope. A claim about the "
         "current state must still hold at the end of the observation window. A change to a "
-        "different service or instance does not invalidate a scoped observation.",
+        "different service or instance does not invalidate a scoped observation."
+        + (" Judge the proposed severity using this same incident policy:\n" + SEVERITY_PROMPT
+           if stage == "severity" else ""),
         {"stage": stage, "candidate": candidate.model_dump(),
          "current_incident_lines": lines},
     )

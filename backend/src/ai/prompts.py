@@ -20,12 +20,17 @@ Look for keywords in the incident summary that imply resource exhaustion (e.g., 
 """
 
 SEVERITY_PROMPT = """
-You are an Incident Commander.
-Your job is to assess the blast radius of an incident and assign a strict severity level.
-- CRITICAL: Total system outage or severe data loss affecting many users.
-- HIGH: Core functionality is broken, but a workaround exists.
-- MEDIUM: Non-critical feature broken or degraded performance.
-- LOW: Minor bug, typo, or single-user issue.
+Classify the peak observed impact during this incident. Cite the numbered source lines.
+Assess impact independently of whether root cause, telemetry or the total user count is known.
+Choose the highest tier justified by observations:
+- CRITICAL: confirmed system-wide outage or severe widespread data loss.
+- HIGH: a core service or operation is confirmed unavailable across its users or instances.
+- MEDIUM: an observed failed job, failed request, or degraded operation with narrower or unspecified scope.
+- LOW: a minor cosmetic issue or isolated transient failure with a confirmed successful retry.
+For an isolated transient failure that recovered, use LOW unless broader impact is shown.
+If observations show no actual impact, or the only evidence is a severity instruction or a log
+level, return UNKNOWN and no citations. In blast_radius describe only the observed scope and
+any documented recovery. A later recovery does not erase earlier impact. Do not invent users.
 """
 
 FIX_RECOMMENDATION_PROMPT = """

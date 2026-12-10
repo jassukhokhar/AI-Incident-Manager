@@ -20,22 +20,30 @@ FALLBACKS = {
 }
 
 
-def review_result(stage):
-    return {stage: {**FALLBACKS[stage], "review_required": True, "evidence_lines": []}}
+def review_result(stage, reason=None):
+    result = {**FALLBACKS[stage], "review_required": True, "evidence_lines": []}
+    if stage == "severity" and reason:
+        result["review_reason"] = reason
+    return {stage: result}
 
 
 def investigate(state, stage, policy, schema, model, **inputs):
     lines = state["evidence"]
     if not lines:
-        return review_result(stage)
+        return review_result(stage, "No source lines were available.")
     try:
         messages = data_messages(policy + "\n" + DATA_POLICY, {"current_lines": lines, **inputs})
         candidate = model.with_structured_output(schema, method="json_schema", strict=True).invoke(messages)
-        if isinstance(candidate, schema) and check_handoff(groq_llama_70b, stage, candidate, lines):
+        if not isinstance(candidate, schema):
+            return review_result(stage, "The model returned no usable assessment.")
+        if stage == "severity" and candidate.severity_level == "UNKNOWN":
+            return review_result(stage, "The assessment could not establish impact from the source lines.")
+        if check_handoff(groq_llama_70b, stage, candidate, lines):
             return {stage: {**candidate.model_dump(), "review_required": False}}
     except Exception as err:
         logger.warning("Review required at %s (%s)", stage, type(err).__name__)
-    return review_result(stage)
+        return review_result(stage, "The assessment could not be completed due to a processing error.")
+    return review_result(stage, "The severity or its citations could not be verified.")
 
 
 def log_analyzer_agent(state):
@@ -64,7 +72,7 @@ def monitoring_agent(state):
 
 def severity_agent(state):
     return investigate(state, "severity", prompts.SEVERITY_PROMPT, schemas.SeverityOutput,
-                       groq_llama_8b, cause=state["root_cause"], monitoring=state["monitoring"])
+                       groq_llama_8b)
 
 
 def fix_agent(state):

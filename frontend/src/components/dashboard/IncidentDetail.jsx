@@ -299,6 +299,13 @@ export default function IncidentDetail() {
                     {/* Original Technical Deep Dive Cards */}
                     <section className="bg-white rounded-xl p-6 border border-brand-100">
                         {incident.analysis.final_report?.review_required && <p className="mb-3">This report needs operator review. Only verified findings are shown in the summary.</p>}
+                        {incident.analysis.severity && (
+                            <p className="mb-3"><strong>Severity: </strong>
+                                {incident.analysis.severity.review_required
+                                    ? incident.analysis.severity.review_reason || 'Impact requires operator review.'
+                                    : [incident.analysis.severity.severity_level, incident.analysis.severity.blast_radius].filter(Boolean).join(' — ')}
+                            </p>
+                        )}
                         <details>
                             <summary>Review source lines and citations</summary>
                             <pre className="overflow-auto max-h-80 whitespace-pre-wrap">{(incident.raw_log || '').split(/\r?\n/).map((line, i) => `${i + 1}  ${line}`).join('\n')}</pre>

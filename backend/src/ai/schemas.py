@@ -38,7 +38,7 @@ class MonitoringOutput(GroundedOutput):
 
 class SeverityOutput(GroundedOutput):
     severity_level: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"]
-    blast_radius: str = Field(description="Explanation of how many users/systems are affected")
+    blast_radius: str = Field(description="Observed impact on the cited job, requests, service or users. Include counts only when recorded.")
 
 class FixRecommendationOutput(GroundedOutput):
     immediate_action: str = Field(description="The very first thing the on-call engineer should do")
